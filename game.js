@@ -16,12 +16,25 @@ const BASKET_W = 74;           // 篮子宽度
 const BASKET_H = 14;           // 篮子厚度
 const BASKET_Y = H - 52;       // 篮子中心的 y
 const MOVE_SPEED = 6.5;        // 篮子每帧移动几像素
+const FALL_SPEED = 2.6;        // 掉落物的基础速度
 
 // ---------- 游戏里会变的东西 ----------
 let basketX = W / 2;           // 篮子中心的 x
 let goLeft = false;            // 是否按着左键
 let goRight = false;           // 是否按着右键
+let things = [];               // 所有正在往下掉的东西
+let spawnTimer = 45;           // 再等几帧生成下一个
 let clock = 0;
+
+function spawn() {
+  things.push({
+    x: 26 + Math.random() * (W - 52),
+    y: -24,
+    bomb: false,
+    speed: FALL_SPEED + Math.random() * 1.6,
+  });
+  spawnTimer = 46;
+}
 
 function drawBasket() {
   const x = basketX - BASKET_W / 2;
@@ -35,12 +48,35 @@ function drawBasket() {
   ctx.strokeRect(x, y, BASKET_W, BASKET_H);
 }
 
+function drawThings() {
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "24px system-ui, sans-serif";
+  for (const it of things) {
+    ctx.fillText("⭐", it.x, it.y);
+  }
+}
+
 function update() {
   // 1. 篮子跟着按键走，不许跑出画面
   if (goLeft) basketX -= MOVE_SPEED;
   if (goRight) basketX += MOVE_SPEED;
   if (basketX < BASKET_W / 2) basketX = BASKET_W / 2;
   if (basketX > W - BASKET_W / 2) basketX = W - BASKET_W / 2;
+
+  // 2. 到时间了就生成一个新东西
+  spawnTimer -= 1;
+  if (spawnTimer <= 0) spawn();
+
+  // 3. 每个东西往下掉
+  for (let i = things.length - 1; i >= 0; i--) {
+    const it = things[i];
+    it.y += it.speed;
+
+    if (it.y > H + 30) {
+      things.splice(i, 1);
+    }
+  }
 }
 
 function draw() {
@@ -54,6 +90,7 @@ function draw() {
   ctx.textBaseline = "middle";
   ctx.fillText("Starfall", W / 2, H / 2);
 
+  drawThings();
   drawBasket();
 }
 
