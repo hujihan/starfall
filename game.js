@@ -15,9 +15,12 @@ const H = canvas.height;
 const BASKET_W = 74;           // 篮子宽度
 const BASKET_H = 14;           // 篮子厚度
 const BASKET_Y = H - 52;       // 篮子中心的 y
+const MOVE_SPEED = 6.5;        // 篮子每帧移动几像素
 
 // ---------- 游戏里会变的东西 ----------
 let basketX = W / 2;           // 篮子中心的 x
+let goLeft = false;            // 是否按着左键
+let goRight = false;           // 是否按着右键
 let clock = 0;
 
 function drawBasket() {
@@ -30,6 +33,14 @@ function drawBasket() {
   ctx.strokeStyle = "#7fd4ff";
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, BASKET_W, BASKET_H);
+}
+
+function update() {
+  // 1. 篮子跟着按键走，不许跑出画面
+  if (goLeft) basketX -= MOVE_SPEED;
+  if (goRight) basketX += MOVE_SPEED;
+  if (basketX < BASKET_W / 2) basketX = BASKET_W / 2;
+  if (basketX > W - BASKET_W / 2) basketX = W - BASKET_W / 2;
 }
 
 function draw() {
@@ -46,8 +57,25 @@ function draw() {
   drawBasket();
 }
 
+window.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+    goLeft = true;
+    e.preventDefault();
+  }
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+    goRight = true;
+    e.preventDefault();
+  }
+});
+
+window.addEventListener("keyup", function (e) {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") goLeft = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") goRight = false;
+});
+
 function loop() {
   clock += 1;
+  update();
   draw();
   requestAnimationFrame(loop);
 }
