@@ -23,6 +23,7 @@ let basketX = W / 2;           // 篮子中心的 x
 let goLeft = false;            // 是否按着左键
 let goRight = false;           // 是否按着右键
 let things = [];               // 所有正在往下掉的东西
+let score = 0;
 let spawnTimer = 45;           // 再等几帧生成下一个
 let clock = 0;
 
@@ -68,10 +69,23 @@ function update() {
   spawnTimer -= 1;
   if (spawnTimer <= 0) spawn();
 
-  // 3. 每个东西往下掉
+  // 3. 每个东西往下掉，看有没有接到
   for (let i = things.length - 1; i >= 0; i--) {
     const it = things[i];
     it.y += it.speed;
+
+    // 篮子是一个长方形，东西当成 22x22 的小方块，重叠就算接到
+    const hit =
+      it.y + 11 > BASKET_Y - BASKET_H / 2 &&
+      it.y - 11 < BASKET_Y + BASKET_H / 2 &&
+      it.x + 11 > basketX - BASKET_W / 2 &&
+      it.x - 11 < basketX + BASKET_W / 2;
+
+    if (hit) {
+      score += 1;
+      things.splice(i, 1);
+      continue;
+    }
 
     if (it.y > H + 30) {
       things.splice(i, 1);
