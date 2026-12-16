@@ -17,6 +17,7 @@ const BASKET_H = 14;           // 篮子厚度
 const BASKET_Y = H - 52;       // 篮子中心的 y
 const MOVE_SPEED = 6.5;        // 篮子每帧移动几像素
 const FALL_SPEED = 2.6;        // 掉落物的基础速度
+const START_LIVES = 3;
 
 // ---------- 游戏里会变的东西 ----------
 let basketX = W / 2;           // 篮子中心的 x
@@ -25,6 +26,8 @@ let goRight = false;           // 是否按着右键
 let things = [];               // 所有正在往下掉的东西
 let score = 0;
 let spawnTimer = 45;           // 再等几帧生成下一个
+let lives = START_LIVES;
+let state = "playing";        // playing 在玩 / over 结束
 let clock = 0;
 
 function spawn() {
@@ -35,6 +38,12 @@ function spawn() {
     speed: FALL_SPEED + Math.random() * 1.6,
   });
   spawnTimer = 46;
+}
+
+function endGame() {
+  state = "over";
+  goLeft = false;
+  goRight = false;
 }
 
 function drawBasket() {
@@ -87,7 +96,13 @@ function update() {
       continue;
     }
 
+    // 掉出画面：星星漏了扣一条命
     if (it.y > H + 30) {
+      lives -= 1;
+      if (lives <= 0) {
+        endGame();
+        return;
+      }
       things.splice(i, 1);
     }
   }
