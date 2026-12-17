@@ -116,6 +116,22 @@ function update() {
   }
 }
 
+function drawHud() {
+  ctx.textBaseline = "top";
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#eef3fb";
+  ctx.font = "bold 22px ui-monospace, Consolas, monospace";
+  ctx.fillText("得分 " + score, 16, 14);
+
+  // 生命画成一排爱心
+  let hearts = "";
+  for (let i = 0; i < lives; i++) hearts += "❤️";
+  ctx.textAlign = "right";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(hearts, W - 16, 14);
+}
+
 function draw() {
   // 夜空底色
   ctx.fillStyle = "#080d1a";
@@ -129,6 +145,7 @@ function draw() {
 
   drawThings();
   drawBasket();
+  drawHud();
 }
 
 window.addEventListener("keydown", function (e) {
