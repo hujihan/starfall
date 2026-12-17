@@ -18,6 +18,7 @@ const BASKET_Y = H - 52;       // 篮子中心的 y
 const MOVE_SPEED = 6.5;        // 篮子每帧移动几像素
 const FALL_SPEED = 2.6;        // 掉落物的基础速度
 const START_LIVES = 3;
+const BOMB_RATE = 0.25;        // 25% 掉下来的是炸弹
 
 // ---------- 游戏里会变的东西 ----------
 let basketX = W / 2;           // 篮子中心的 x
@@ -34,7 +35,7 @@ function spawn() {
   things.push({
     x: 26 + Math.random() * (W - 52),
     y: -24,
-    bomb: false,
+    bomb: Math.random() < BOMB_RATE,
     speed: FALL_SPEED + Math.random() * 1.6,
   });
   spawnTimer = 46;
@@ -63,7 +64,7 @@ function drawThings() {
   ctx.textBaseline = "middle";
   ctx.font = "24px system-ui, sans-serif";
   for (const it of things) {
-    ctx.fillText("⭐", it.x, it.y);
+    ctx.fillText(it.bomb ? "💣" : "⭐", it.x, it.y);
   }
 }
 
@@ -91,17 +92,24 @@ function update() {
       it.x - 11 < basketX + BASKET_W / 2;
 
     if (hit) {
-      score += 1;
+      if (it.bomb) lives -= 1;
+      else score += 1;
       things.splice(i, 1);
-      continue;
-    }
-
-    // 掉出画面：星星漏了扣一条命
-    if (it.y > H + 30) {
-      lives -= 1;
       if (lives <= 0) {
         endGame();
         return;
+      }
+      continue;
+    }
+
+    // 掉出画面：星星漏了扣一条命，炸弹漏了没事
+    if (it.y > H + 30) {
+      if (!it.bomb) {
+        lives -= 1;
+        if (lives <= 0) {
+          endGame();
+          return;
+        }
       }
       things.splice(i, 1);
     }
