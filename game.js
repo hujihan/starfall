@@ -41,6 +41,15 @@ function spawn() {
   spawnTimer = 46;
 }
 
+function reset() {
+  basketX = W / 2;
+  things = [];
+  score = 0;
+  lives = START_LIVES;
+  spawnTimer = 45;
+  state = "playing";
+}
+
 function endGame() {
   state = "over";
   goLeft = false;
@@ -207,12 +216,22 @@ window.addEventListener("keydown", function (e) {
     goRight = true;
     e.preventDefault();
   }
+  if (e.key === " ") {
+    e.preventDefault();
+    if (!e.repeat) toggle();
+  }
 });
 
 window.addEventListener("keyup", function (e) {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") goLeft = false;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") goRight = false;
 });
+
+function toggle() {
+  if (state === "ready" || state === "over") reset();
+  else if (state === "playing") state = "paused";
+  else state = "playing";
+}
 
 function loop() {
   clock += 1;
