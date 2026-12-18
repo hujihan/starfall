@@ -28,7 +28,7 @@ let things = [];               // 所有正在往下掉的东西
 let score = 0;
 let spawnTimer = 45;           // 再等几帧生成下一个
 let lives = START_LIVES;
-let state = "playing";        // playing 在玩 / over 结束
+let state = "ready";          // ready 准备 / playing 在玩 / paused 暂停 / over 结束
 let clock = 0;
 
 function spawn() {
@@ -132,6 +132,55 @@ function drawHud() {
   ctx.fillText(hearts, W - 16, 14);
 }
 
+function drawOverlay() {
+  if (state === "playing") return;
+
+  ctx.fillStyle = "rgba(6, 9, 17, 0.78)";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  if (state === "ready") {
+    ctx.fillStyle = "#ffd479";
+    ctx.font = "bold 36px system-ui, sans-serif";
+    ctx.fillText("Starfall", W / 2, H / 2 - 80);
+
+    ctx.fillStyle = "#9fb0c9";
+    ctx.font = "15px system-ui, sans-serif";
+    ctx.fillText("接住星星，躲开炸弹", W / 2, H / 2 - 22);
+    ctx.fillText("方向键或鼠标移动篮子", W / 2, H / 2 + 8);
+
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(clock / 12);
+    ctx.fillStyle = "#ffd479";
+    ctx.fillText("按空格开始", W / 2, H / 2 + 74);
+    ctx.globalAlpha = 1;
+  } else if (state === "paused") {
+    ctx.fillStyle = "#eef3fb";
+    ctx.font = "bold 30px system-ui, sans-serif";
+    ctx.fillText("暂停中", W / 2, H / 2 - 14);
+
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(clock / 12);
+    ctx.fillStyle = "#ffd479";
+    ctx.font = "15px system-ui, sans-serif";
+    ctx.fillText("按空格继续", W / 2, H / 2 + 46);
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.fillStyle = "#ff8b7d";
+    ctx.font = "bold 30px system-ui, sans-serif";
+    ctx.fillText("游戏结束", W / 2, H / 2 - 84);
+
+    ctx.fillStyle = "#eef3fb";
+    ctx.font = "bold 26px ui-monospace, Consolas, monospace";
+    ctx.fillText(score + " 分", W / 2, H / 2 - 34);
+
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(clock / 12);
+    ctx.fillStyle = "#ffd479";
+    ctx.fillText("按空格再来一局", W / 2, H / 2 + 64);
+    ctx.globalAlpha = 1;
+  }
+}
+
 function draw() {
   // 夜空底色
   ctx.fillStyle = "#080d1a";
@@ -146,6 +195,7 @@ function draw() {
   drawThings();
   drawBasket();
   drawHud();
+  drawOverlay();
 }
 
 window.addEventListener("keydown", function (e) {
@@ -166,7 +216,7 @@ window.addEventListener("keyup", function (e) {
 
 function loop() {
   clock += 1;
-  update();
+  if (state === "playing") update();
   draw();
   requestAnimationFrame(loop);
 }
