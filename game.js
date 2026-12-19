@@ -247,6 +247,19 @@ function toggle() {
   else state = "playing";
 }
 
+// 鼠标或手指：篮子直接跟到指针下面
+canvas.addEventListener("pointermove", function (e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * W;
+  if (x < BASKET_W / 2) basketX = BASKET_W / 2;
+  else if (x > W - BASKET_W / 2) basketX = W - BASKET_W / 2;
+  else basketX = x;
+});
+
+canvas.addEventListener("pointerdown", function () {
+  if (state !== "playing") toggle();
+});
+
 function loop() {
   clock += 1;
   if (state === "playing") update();
