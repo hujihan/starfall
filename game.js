@@ -19,6 +19,7 @@ const MOVE_SPEED = 6.5;        // 篮子每帧移动几像素
 const FALL_SPEED = 2.6;        // 掉落物的基础速度
 const START_LIVES = 3;
 const BOMB_RATE = 0.25;        // 25% 掉下来的是炸弹
+const BEST_KEY = "starfall.best";
 
 // ---------- 游戏里会变的东西 ----------
 let basketX = W / 2;           // 篮子中心的 x
@@ -29,6 +30,7 @@ let score = 0;
 let spawnTimer = 45;           // 再等几帧生成下一个
 let lives = START_LIVES;
 let state = "ready";          // ready 准备 / playing 在玩 / paused 暂停 / over 结束
+let best = Number(localStorage.getItem(BEST_KEY)) || 0;
 let clock = 0;
 
 function spawn() {
@@ -54,6 +56,10 @@ function endGame() {
   state = "over";
   goLeft = false;
   goRight = false;
+  if (score > best) {
+    best = score;
+    localStorage.setItem(BEST_KEY, String(best));
+  }
 }
 
 function drawBasket() {
@@ -133,6 +139,10 @@ function drawHud() {
   ctx.font = "bold 22px ui-monospace, Consolas, monospace";
   ctx.fillText("得分 " + score, 16, 14);
 
+  ctx.fillStyle = "#8b98a5";
+  ctx.font = "13px system-ui, sans-serif";
+  ctx.fillText("最高 " + Math.max(best, score), 16, 44);
+
   // 生命画成一排爱心
   let hearts = "";
   for (let i = 0; i < lives; i++) hearts += "❤️";
@@ -182,6 +192,10 @@ function drawOverlay() {
     ctx.fillStyle = "#eef3fb";
     ctx.font = "bold 26px ui-monospace, Consolas, monospace";
     ctx.fillText(score + " 分", W / 2, H / 2 - 34);
+
+    ctx.fillStyle = "#8b98a5";
+    ctx.font = "14px system-ui, sans-serif";
+    ctx.fillText("最高 " + best, W / 2, H / 2 + 4);
 
     ctx.globalAlpha = 0.5 + 0.5 * Math.sin(clock / 12);
     ctx.fillStyle = "#ffd479";
