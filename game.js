@@ -290,6 +290,13 @@ canvas.addEventListener("pointerdown", function () {
   if (state !== "playing") toggle();
 });
 
+// 切到别的窗口就自动暂停，免得白丢一条命
+window.addEventListener("blur", function () {
+  goLeft = false;
+  goRight = false;
+  if (state === "playing") state = "paused";
+});
+
 function loop() {
   clock += 1;
   if (state === "playing") update();
