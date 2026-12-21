@@ -31,6 +31,17 @@ let spawnTimer = 45;           // 再等几帧生成下一个
 let lives = START_LIVES;
 let state = "ready";          // ready 准备 / playing 在玩 / paused 暂停 / over 结束
 let best = Number(localStorage.getItem(BEST_KEY)) || 0;
+
+// 背景里慢慢往下飘的小星星，一开始先生成好
+const bgStars = [];
+for (let i = 0; i < 60; i++) {
+  bgStars.push({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 1.4 + 0.4,
+    v: Math.random() * 0.45 + 0.1,
+  });
+}
 let clock = 0;
 
 function spawn() {
@@ -208,6 +219,25 @@ function draw() {
   // 夜空底色
   ctx.fillStyle = "#080d1a";
   ctx.fillRect(0, 0, W, H);
+
+  // 慢慢往下飘的小星星：每颗的位置 = 初始位置 + 时间 x 速度
+  ctx.fillStyle = "#cfe0ff";
+  for (const s of bgStars) {
+    const y = (s.y + clock * s.v) % H;
+    ctx.globalAlpha = 0.25 + s.r / 3;
+    ctx.beginPath();
+    ctx.arc(s.x, y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 地面这条线只是好看
+  ctx.strokeStyle = "rgba(127, 212, 255, 0.25)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, H - 22);
+  ctx.lineTo(W, H - 22);
+  ctx.stroke();
 
   ctx.fillStyle = "#ffd479";
   ctx.font = "bold 36px system-ui, sans-serif";
