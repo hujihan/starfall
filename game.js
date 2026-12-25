@@ -7,19 +7,17 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-// 画面宽 400，高 600
-const W = canvas.width;
-const H = canvas.height;
-
 // ---------- 想调难度就改这几个数字 ----------
+const BEST_KEY = "starfall.best";
+const W = canvas.width;        // 画面宽 400
+const H = canvas.height;       // 画面高 600
 const BASKET_W = 74;           // 篮子宽度
 const BASKET_H = 14;           // 篮子厚度
 const BASKET_Y = H - 52;       // 篮子中心的 y
 const MOVE_SPEED = 6.5;        // 篮子每帧移动几像素
 const FALL_SPEED = 2.6;        // 掉落物的基础速度
-const START_LIVES = 3;
 const BOMB_RATE = 0.25;        // 25% 掉下来的是炸弹
-const BEST_KEY = "starfall.best";
+const START_LIVES = 3;
 
 // ---------- 游戏里会变的东西 ----------
 let basketX = W / 2;           // 篮子中心的 x
@@ -27,9 +25,10 @@ let goLeft = false;            // 是否按着左键
 let goRight = false;           // 是否按着右键
 let things = [];               // 所有正在往下掉的东西
 let score = 0;
-let spawnTimer = 45;           // 再等几帧生成下一个
 let lives = START_LIVES;
-let state = "ready";          // ready 准备 / playing 在玩 / paused 暂停 / over 结束
+let spawnTimer = 45;           // 再等几帧生成下一个
+let clock = 0;                 // 累计帧数，背景和闪烁文字用它
+let state = "ready";           // ready 准备 / playing 在玩 / paused 暂停 / over 结束
 let best = Number(localStorage.getItem(BEST_KEY)) || 0;
 
 // 背景里慢慢往下飘的小星星，一开始先生成好
@@ -42,7 +41,17 @@ for (let i = 0; i < 60; i++) {
     v: Math.random() * 0.45 + 0.1,
   });
 }
-let clock = 0;
+
+// ---------------- 开始、生成、结束 ----------------
+
+function reset() {
+  basketX = W / 2;
+  things = [];
+  score = 0;
+  lives = START_LIVES;
+  spawnTimer = 45;
+  state = "playing";
+}
 
 function spawn() {
   things.push({
@@ -55,15 +64,6 @@ function spawn() {
   spawnTimer = Math.max(20, 46 - score * 1.5);
 }
 
-function reset() {
-  basketX = W / 2;
-  things = [];
-  score = 0;
-  lives = START_LIVES;
-  spawnTimer = 45;
-  state = "playing";
-}
-
 function endGame() {
   state = "over";
   goLeft = false;
@@ -74,42 +74,23 @@ function endGame() {
   }
 }
 
-function drawBasket() {
-  const x = basketX - BASKET_W / 2;
-  const y = BASKET_Y - BASKET_H / 2;
+// ---------------- 每一帧算一次 ----------------
 
-  ctx.fillStyle = "#233650";
-  ctx.fillRect(x, y, BASKET_W, BASKET_H);
-
-  ctx.strokeStyle = "#7fd4ff";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, BASKET_W, BASKET_H);
-}
-
-function drawThings() {
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "24px system-ui, sans-serif";
-  for (const it of things) {
-    ctx.fillText(it.bomb ? "💣" : "⭐", it.x, it.y);
-  }
-}
-
-function update() {
+function update(step) {
   // 1. 篮子跟着按键走，不许跑出画面
-  if (goLeft) basketX -= MOVE_SPEED;
-  if (goRight) basketX += MOVE_SPEED;
+  if (goLeft) basketX -= MOVE_SPEED * step;
+  if (goRight) basketX += MOVE_SPEED * step;
   if (basketX < BASKET_W / 2) basketX = BASKET_W / 2;
   if (basketX > W - BASKET_W / 2) basketX = W - BASKET_W / 2;
 
   // 2. 到时间了就生成一个新东西
-  spawnTimer -= 1;
+  spawnTimer -= step;
   if (spawnTimer <= 0) spawn();
 
   // 3. 每个东西往下掉，看有没有接到
   for (let i = things.length - 1; i >= 0; i--) {
     const it = things[i];
-    it.y += it.speed;
+    it.y += it.speed * step;
 
     // 篮子是一个长方形，东西当成 22x22 的小方块，重叠就算接到
     const hit =
@@ -140,6 +121,29 @@ function update() {
       }
       things.splice(i, 1);
     }
+  }
+}
+
+// ---------------- 把画面画出来 ----------------
+
+function drawBasket() {
+  const x = basketX - BASKET_W / 2;
+  const y = BASKET_Y - BASKET_H / 2;
+
+  ctx.fillStyle = "#233650";
+  ctx.fillRect(x, y, BASKET_W, BASKET_H);
+
+  ctx.strokeStyle = "#7fd4ff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, BASKET_W, BASKET_H);
+}
+
+function drawThings() {
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "24px system-ui, sans-serif";
+  for (const it of things) {
+    ctx.fillText(it.bomb ? "💣" : "⭐", it.x, it.y);
   }
 }
 
@@ -240,16 +244,18 @@ function draw() {
   ctx.lineTo(W, H - 22);
   ctx.stroke();
 
-  ctx.fillStyle = "#ffd479";
-  ctx.font = "bold 36px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("Starfall", W / 2, H / 2);
-
   drawThings();
   drawBasket();
   drawHud();
   drawOverlay();
+}
+
+// ---------------- 键盘、鼠标、主循环 ----------------
+
+function toggle() {
+  if (state === "ready" || state === "over") reset();
+  else if (state === "playing") state = "paused";
+  else state = "playing";
 }
 
 window.addEventListener("keydown", function (e) {
@@ -272,12 +278,6 @@ window.addEventListener("keyup", function (e) {
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") goRight = false;
 });
 
-function toggle() {
-  if (state === "ready" || state === "over") reset();
-  else if (state === "playing") state = "paused";
-  else state = "playing";
-}
-
 // 鼠标或手指：篮子直接跟到指针下面
 canvas.addEventListener("pointermove", function (e) {
   const rect = canvas.getBoundingClientRect();
@@ -298,10 +298,18 @@ window.addEventListener("blur", function () {
   if (state === "playing") state = "paused";
 });
 
-function loop() {
-  clock += 1;
-  if (state === "playing") update();
+let lastTime = 0;
+
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  // 这一帧过了多久，换算成“相当于几个 60 帧的帧”
+  const step = Math.min((now - lastTime) / 16.67, 2);
+  lastTime = now;
+  clock += step;
+
+  if (state === "playing") update(step);
   draw();
+
   requestAnimationFrame(loop);
 }
 
