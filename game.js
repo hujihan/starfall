@@ -49,9 +49,10 @@ function spawn() {
     x: 26 + Math.random() * (W - 52),
     y: -24,
     bomb: Math.random() < BOMB_RATE,
-    speed: FALL_SPEED + Math.random() * 1.6,
+    speed: FALL_SPEED + Math.random() * 1.6 + Math.min(score * 0.02, 1.2),
   });
-  spawnTimer = 46;
+  // 分越高，掉得越勤；最快 20 帧一个
+  spawnTimer = Math.max(20, 46 - score * 1.5);
 }
 
 function reset() {
