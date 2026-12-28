@@ -314,5 +314,3 @@ function loop(now) {
 }
 
 requestAnimationFrame(loop);
-
-// 手感想调的话，改最上面那几个常量就行。
